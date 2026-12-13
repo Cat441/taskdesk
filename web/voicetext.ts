@@ -64,6 +64,22 @@ const changed = () => watchers.forEach((w) => w());
 /** Where a box keeps its text when it is not open (Chat.tsx `draft:<id>`, NewSession.tsx `new-draft`). */
 export const draftKey = (box: string) => (box === "new" ? "new-draft" : `draft:${box}`);
 
+/** Restores a failed New task prompt into `new-draft` only if no non-empty draft is already saved. */
+export function restoreNewTaskDraft(
+  storage: Pick<Storage, "getItem" | "setItem"> | null | undefined,
+  text: string,
+): boolean {
+  if (!storage || !text.trim()) return false;
+  try {
+    const existing = storage.getItem("new-draft");
+    if (existing && existing.trim()) return false;
+    storage.setItem("new-draft", text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 type DesktopSpeech = { appleSpeech?: () => Promise<{ on: boolean }>; appleSpeechTest?: (wav: ArrayBuffer) => Promise<{ raw: string; text: string }> };
 const desktop = () => (typeof window === "undefined" ? undefined : (window as Window & { taskdeskApp?: DesktopSpeech }).taskdeskApp);
 

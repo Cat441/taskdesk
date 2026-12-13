@@ -43,7 +43,7 @@ import { clearShown, ensureWebPush, onWebPushOpen } from "./webpush.ts";
 import { PROJECT_SETTINGS, ProjectPage } from "./ProjectPage.tsx";
 import { NEW_TASK_FOCUS, NewSession, newTaskId, openRepeat, type NewTask } from "./NewSession.tsx";
 import { cancelableVoice, retryableVoice, type Recording } from "./voice.ts";
-import { joinSaid, type Dictated } from "./voicetext.ts";
+import { joinSaid, restoreNewTaskDraft, type Dictated } from "./voicetext.ts";
 import { Onboarding } from "./Onboarding.tsx";
 import { I, RowMark } from "./icons.tsx";
 import { ROW_WORD_TEXT, rowKind, rowMark, rowMarkLabel, rowWord } from "./rowstatus.ts";
@@ -477,6 +477,8 @@ export function App() {
   // The agents' streamed text lives in web/streamstore.ts: only the open chat's stream bubble draws it.
   const [info, setInfo] = useState<Record<string, GitInfo>>({});
   const [creating, setCreating] = useState(false);
+  const creatingRef = useRef(creating);
+  creatingRef.current = creating;
   const [newTaskProject, setNewTaskProject] = useState<string | null>(null);
   useEffect(() => {
     if (!creating) setNewTaskProject(null);
@@ -1572,14 +1574,16 @@ export function App() {
       made.catch((e: Error) => {
         // Failed: the task goes, the draft comes back in the composer with the error (no "Not sent" bubble left behind).
         if (e instanceof KeptUnsent) forgetUnsent(t.id);
-        try {
-          localStorage.setItem("new-draft", text);
-        } catch {
-          // storage blocked
+        const restored =
+          !creatingRef.current &&
+          restoreNewTaskDraft(typeof localStorage !== "undefined" ? localStorage : null, text);
+        if (restored) {
+          setNewTaskProject(project ?? null);
+          setCreateError(e.message);
+          setCreating(true);
+        } else {
+          flashRef.current(e.message);
         }
-        setNewTaskProject(project ?? null);
-        setCreateError(e.message);
-        setCreating(true);
       });
       return made;
     },

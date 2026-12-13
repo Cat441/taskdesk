@@ -192,3 +192,22 @@ test("fitQuery: box text for the URL stays under 4 KB encoded, keeping the part 
   assert.ok(after.startsWith("НАЧАЛО"));
   assert.equal(fitQuery("short", "end"), "short");
 });
+
+test("restoreNewTaskDraft: restores when empty, preserves a newer non-empty draft", async () => {
+  const { restoreNewTaskDraft } = await import("./voicetext.ts");
+  const map = new Map<string, string>();
+  const storage = {
+    getItem: (k: string) => map.get(k) ?? null,
+    setItem: (k: string, v: string) => { map.set(k, v); },
+  };
+  assert.equal(restoreNewTaskDraft(storage, "Check the totals"), true);
+  assert.equal(map.get("new-draft"), "Check the totals");
+
+  map.set("new-draft", "Write the release notes");
+  assert.equal(restoreNewTaskDraft(storage, "Check the totals"), false);
+  assert.equal(map.get("new-draft"), "Write the release notes");
+
+  map.set("new-draft", "   ");
+  assert.equal(restoreNewTaskDraft(storage, "Check the totals"), true);
+  assert.equal(map.get("new-draft"), "Check the totals");
+});
