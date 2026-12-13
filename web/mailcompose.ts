@@ -99,3 +99,22 @@ export function sendingSource(sources: InboxSource[], kept: string | null, filte
   for (const id of [kept, filtered]) if (id && ok.some((s) => s.id === id)) return id;
   return ok[0]?.id ?? null;
 }
+
+/** Restores a failed/cancelled New mail draft into `inbox:compose` only if no non-blank draft is already saved. */
+export function restoreComposeDraft(
+  storage: Pick<Storage, "getItem" | "setItem"> | null | undefined,
+  draft: Partial<MailDraft>,
+): boolean {
+  if (!storage) return false;
+  try {
+    const raw = storage.getItem("inbox:compose");
+    if (raw) {
+      const existing = { ...emptyDraft(), ...(JSON.parse(raw) as Partial<MailDraft>) };
+      if (!isBlank(existing)) return false;
+    }
+    storage.setItem("inbox:compose", JSON.stringify(draft));
+    return true;
+  } catch {
+    return false;
+  }
+}

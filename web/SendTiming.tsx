@@ -17,6 +17,7 @@ import { attemptKey, endAttempt, isNetworkError, UNDO_DEFAULT } from "./sendlate
 import { SetRow } from "./Settings.tsx";
 import { failedList, localZone, REMIND_PRESETS, scheduledList, scheduledOf, secondsLeft, sendLaterPresets, waitingFollowUp, type FollowUp, type OutBody, type OutItem, type OutKind, type Remind, type UndoSeconds } from "./sendlater.ts";
 import { channelName, type InboxSource, type InboxThread } from "./inbox-rules.ts";
+import { restoreComposeDraft } from "./mailcompose.ts";
 
 /** The Inbox's live message (InboxPage.tsx INBOX_EVENT; the same name, kept here so the two files do not import each other). */
 const INBOX_EVENT = "taskdesk:inbox";
@@ -97,11 +98,10 @@ function giveBackEntry(entry: Pick<SnapEntry, "kind" | "thread" | "source" | "bo
     return;
   }
   const b = entry.body;
-  const draft = entry.snap ?? { source: entry.source, to: b.to ?? "", cc: b.cc ?? "", bcc: b.bcc ?? "", subject: b.subject ?? "", text: b.text ?? "", extra: !!(b.cc || b.bcc) };
-  try {
-    localStorage.setItem("inbox:compose", JSON.stringify(draft));
-  } catch {}
-  window.dispatchEvent(new Event(INBOX_COMPOSE));
+  const draft = entry.snap ?? { source: entry.source ?? null, to: b.to ?? "", cc: b.cc ?? "", bcc: b.bcc ?? "", subject: b.subject ?? "", text: b.text ?? "", extra: !!(b.cc || b.bcc) };
+  if (restoreComposeDraft(typeof localStorage !== "undefined" ? localStorage : null, draft)) {
+    window.dispatchEvent(new Event(INBOX_COMPOSE));
+  }
 }
 
 function giveBack(item: OutItem) {

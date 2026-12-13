@@ -73,3 +73,24 @@ test("sendingSource: the draft's channel, else the filtered one, else the first 
   assert.equal(isBlank(emptyDraft("m1")), true);
   assert.equal(isBlank({ ...emptyDraft(), subject: "x" }), false);
 });
+
+test("restoreComposeDraft: restores when empty or blank, never overwrites a newer non-blank draft", async () => {
+  const { restoreComposeDraft } = await import("./mailcompose.ts");
+  const map = new Map<string, string>();
+  const storage = {
+    getItem: (k: string) => map.get(k) ?? null,
+    setItem: (k: string, v: string) => { map.set(k, v); },
+  };
+  const first = { ...emptyDraft("s1"), to: "a@example.com", subject: "First", text: "Hello" };
+  assert.equal(restoreComposeDraft(storage, first), true);
+  assert.deepEqual(JSON.parse(map.get("inbox:compose")!), first);
+
+  const second = { ...emptyDraft("s1"), to: "b@example.com", subject: "Second", text: "Newer draft" };
+  map.set("inbox:compose", JSON.stringify(second));
+  assert.equal(restoreComposeDraft(storage, first), false);
+  assert.deepEqual(JSON.parse(map.get("inbox:compose")!), second);
+
+  map.set("inbox:compose", JSON.stringify(emptyDraft("s1")));
+  assert.equal(restoreComposeDraft(storage, first), true);
+  assert.deepEqual(JSON.parse(map.get("inbox:compose")!), first);
+});
