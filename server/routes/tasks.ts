@@ -41,7 +41,7 @@ import { AUTO, choosePlace } from '../auto.ts';
 import { byAgent, type Ctx } from '../ctx.ts';
 import { actorPerson, can, ctxPerson, deniedMessage, dropMcpToken, insideHome, isAdmin, personHome, trackTerminal, type Action } from '../authz.ts';
 import { getPerson, isMultiplayer, type Person } from '../people.ts';
-import { eventsToMarkdown, exportFileName } from '../../web/exportmd.ts';
+import { eventsToMarkdown, exportDisposition } from '../../web/exportmd.ts';
 import type { ChatEvent as WebChatEvent } from '../../web/api.ts';
 import { purgeBox, purgeTaskTmp, runAs, stopRunAs, tmpKeyForTask, unitForTask, wrapperHasTaskTmp } from '../runas.ts';
 import { boxFor, incognitoAvailable, incognitoEngineProblem, INCOGNITO_ONLY_HERE } from '../incognito.ts';
@@ -1010,7 +1010,7 @@ export function register(router: Router) {
         const md = eventsToMarkdown(task, getEvents(task.id) as unknown as WebChatEvent[], { personName: (id) => getPerson(id)?.name ?? id });
         res.writeHead(200, {
           'content-type': 'text/markdown; charset=utf-8',
-          'content-disposition': `attachment; filename="${exportFileName(task.title)}"`,
+          'content-disposition': exportDisposition(task.title),
           'cache-control': 'no-store',
         });
         res.end(md);
@@ -1631,7 +1631,8 @@ export function register(router: Router) {
             // Check the resulting schedule. Clearing a gate sets patch.gate to undefined, unlike omitting the field.
             const cron = body.cron === undefined ? job.cron : body.cron;
             const gate = body.gate === undefined ? job.gate : patch.gate;
-            const tz = (body.cron !== undefined ? zoneOrNull(body.tz) : null) ?? jobZone(task, job);
+            const followPerson = body.cron !== undefined && body.tz === null;
+            const tz = followPerson ? personZone(task.owner) : (body.cron !== undefined ? zoneOrNull(body.tz) : null) ?? jobZone(task, job);
             const c = checkCron(typeof cron === 'string' ? cron : '', gate, tz);
             if (!c.ok && c.why === 'often') return json(res, 400, { error: 'This cron runs more than once an hour: give the job a gate first.' });
             if (!c.ok) return json(res, 400, { error: c.why === 'one-date' ? 'This cron fires on one date only: a job repeats.' : 'Invalid cron. Use 5 fields: minute hour day-of-month month day-of-week.' });
@@ -1639,7 +1640,8 @@ export function register(router: Router) {
               if (jobs.some((j) => j.id !== job.id && normalizeCron(j.cron) === c.cron)) return json(res, 409, { error: `This task already has a job at ${c.cron}.` });
               patch.cron = c.cron;
               patch.nextRunAt = c.next;
-              if (tz) patch.tz = tz;
+              if (followPerson) patch.tz = undefined;
+              else if (tz) patch.tz = tz;
             }
           }
           updateTask(task.id, { workflow: { jobs: jobs.map((j) => (j.id === job.id ? { ...j, ...patch } : j)) } });
