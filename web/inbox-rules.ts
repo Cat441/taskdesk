@@ -373,17 +373,20 @@ export function styleStudyPrompt(s: Pick<InboxSource, "id" | "channel" | "accoun
  * no runs of blank lines or layout indentation. The sync stores mail this way (kit/lib/inboxsync.mjs `tidyText`); this
  * also cleans what was stored before and what other sources post. */
 export function readable(t: string): string {
-  const named: Record<string, string> = { nbsp: " ", amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", zwnj: "", zwj: "", shy: "" };
+  const named: Record<string, string> = { nbsp: " ", amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", zwnj: "\u200c", zwj: "\u200d", shy: "" };
+  const real = (c: string | undefined) => c !== undefined && !/\s/.test(c) && !/[\u200b-\u200f\u00ad\ufeff\u034f\u2060-\u2064\u180e]/.test(c);
   return t
     .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e: string) => {
       if (e[0] === "#") {
         const n = e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : Number(e.slice(1));
-        return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : m;
+        return n > 0 && n <= 0x10ffff && !(n >= 0xd800 && n <= 0xdfff) ? String.fromCodePoint(n) : m;
       }
       const key = e.toLowerCase();
       return Object.hasOwn(named, key) ? named[key] : m;
     })
-    .replace(/[\u200b-\u200f\u00ad\ufeff\u034f\u2060-\u2064\u180e]/g, "")
+    .replace(/[\u200b-\u200f\u00ad\ufeff\u034f\u2060-\u2064\u180e]/g, (m, off: number, s: string) =>
+      (m === "\u200c" || m === "\u200d") && real(s[off - 1]) && real(s[off + 1]) ? m : "",
+    )
     .replace(/[\u00a0\t ]+/g, " ")
     .split(/\r?\n/)
     .map((l) => l.trim())

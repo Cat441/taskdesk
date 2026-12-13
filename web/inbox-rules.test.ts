@@ -60,6 +60,9 @@ test("readable: mail text without entities, invisible filler or blank runs", () 
     readable("A&NBSP;&AMP;&NBSP;&LT;B&GT;&NBSP;&QUOT;C&QUOT;&NBSP;&APOS;D&APOS;&ZWNJ;&ZWJ;&SHY;&Amp;"),
     "A & <B> \"C\" 'D'&",
   );
+  assert.equal(readable("👨‍👩‍👧"), "👨‍👩‍👧");
+  assert.equal(readable("می\u200cخواهم"), "می\u200cخواهم");
+  assert.equal(readable("&#xD800;"), "&#xD800;");
 });
 
 test("foldThread: the newest and the unanswered messages open, older ones one line, a long run folded", () => {
