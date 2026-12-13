@@ -338,6 +338,25 @@ test('answers: an empty one is not saved, a cut one says so, reasoning_details g
   assert.match(c.lastText, /^Half an ans\n\n\[Taskdesk: this answer was cut/);
 });
 
+test('finish_reason=length does not execute tool calls and appends truncation note', async () => {
+  let executed = 0;
+  let guarded = 0;
+  const cutTool = await fakeServer([{
+    text: 'Partial answer.',
+    calls: [{ name: 'record', args: { value: 7 } }],
+    finish: 'length',
+  }]);
+  const cTool = await runLoop({
+    ...base(cutTool.url, 'cut-tool'),
+    tools: [{ name: 'record', description: 'counter', parameters: { type: 'object' }, call: async () => { executed++; return { text: 'ok' }; } }],
+    guard: async () => { guarded++; return null; },
+  }, 'long', 'loop-cut-tool');
+  await cutTool.close();
+  assert.equal(guarded, 0);
+  assert.equal(executed, 0);
+  assert.match(cTool.lastText, /^Partial answer\.\n\n\[Taskdesk: this answer was cut/);
+});
+
 test('compaction: never because the system prompt and tools alone are big, at most once per step', async () => {
   const s = await fakeServer([{ calls: [{ name: 'Bash', args: { command: 'true' } }], usage: { prompt: 900, completion: 5 } }, { text: 'ok', usage: { prompt: 900, completion: 5 } }]);
   let n = 0;
