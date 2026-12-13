@@ -121,17 +121,20 @@ export function needsMigration() {
 /** A key name of the kit's own (CLAUDE_KIT_GATEWAY_TOKEN) under its new name; others stay. */
 const newName = n => (n.startsWith(OLD_ENV) ? NEW_ENV + n.slice(OLD_ENV.length) : n)
 
+const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+const PATH_NAME_END = '(?![A-Za-z0-9_-])'
+
 /** Every old name in a text file's content (paths, env names, markers), replaced. Pure. */
 export function rewriteText(text, kitDir = KIT) {
   return text
-    .split(`~/Source/${OLD}`).join(kitDir)
-    .split(`$HOME/Source/${OLD}`).join(kitDir)
-    .split(`\${HOME}/Source/${OLD}`).join(kitDir)
-    .split(`${HOME}/Source/${OLD}`).join(kitDir)
-    .split(`/.config/${OLD}`).join('/.config/taskdesk')
-    .split(`/bin/${OLD}`).join('/bin/taskdesk')
+    .replace(new RegExp(`${escRe(`~/Source/${OLD}`)}${PATH_NAME_END}`, 'g'), () => kitDir)
+    .replace(new RegExp(`${escRe(`$HOME/Source/${OLD}`)}${PATH_NAME_END}`, 'g'), () => kitDir)
+    .replace(new RegExp(`${escRe(`\${HOME}/Source/${OLD}`)}${PATH_NAME_END}`, 'g'), () => kitDir)
+    .replace(new RegExp(`${escRe(`${HOME}/Source/${OLD}`)}${PATH_NAME_END}`, 'g'), () => kitDir)
+    .replace(new RegExp(`${escRe(`/.config/${OLD}`)}${PATH_NAME_END}`, 'g'), '/.config/taskdesk')
+    .replace(new RegExp(`${escRe(`/bin/${OLD}`)}${PATH_NAME_END}`, 'g'), '/bin/taskdesk')
     .split(`<!-- ${OLD}:`).join('<!-- taskdesk:')
-    .split(OLD_ENV).join(NEW_ENV)
+    .replace(new RegExp(`(?<![A-Za-z0-9_])${escRe(OLD_ENV)}`, 'g'), NEW_ENV)
 }
 
 function rewriteFile(file, kitDir, command = false) {

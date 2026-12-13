@@ -19,6 +19,11 @@ test('rewriteText and renameStore (pure)', () => {
   assert.equal(rewriteText(`\${HOME}/.config/${OLD}/google`), '${HOME}/.config/taskdesk/google')
   assert.equal(rewriteText(`<!-- ${OLD}:start -->`), '<!-- taskdesk:start -->')
   assert.equal(rewriteText(`${OLD_ENV}GATEWAY_PORT=7392`), 'TASKDESK_KIT_GATEWAY_PORT=7392')
+  assert.equal(rewriteText(`~/Source/${OLD}-backup/x`, '/opt/taskdesk/kit'), `~/Source/${OLD}-backup/x`)
+  assert.equal(rewriteText(`/home/u/.local/bin/${OLD}-helper run`), `/home/u/.local/bin/${OLD}-helper run`)
+  assert.equal(rewriteText(`/bin/${OLD}sune/bin`), `/bin/${OLD}sune/bin`)
+  assert.equal(rewriteText(`\${HOME}/.config/${OLD}_v2/google`), `\${HOME}/.config/${OLD}_v2/google`)
+  assert.equal(rewriteText(`MY_${OLD_ENV}TOKEN=1`), `MY_${OLD_ENV}TOKEN=1`)
   assert.deepEqual(renameStore({ [OLD]: { A: '1', [`${OLD_ENV}GATEWAY_TOKEN`]: 't' }, other: { b: '2' }, taskdesk: { A: 'new' } }), {
     taskdesk: { A: 'new', TASKDESK_KIT_GATEWAY_TOKEN: 't' },
     other: { b: '2' },
