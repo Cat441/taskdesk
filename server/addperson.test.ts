@@ -23,6 +23,7 @@ test('idFromName: letters that do not split into a base letter and a mark are sp
   assert.equal(idFromName('Łukasz Michał'), 'lukasz-michal');
   assert.equal(idFromName('Đorđe Petrović'), 'dorde-petrovic');
   assert.equal(idFromName('Ærø Olsen'), 'aero-olsen');
+  assert.equal(idFromName('Ǽrǿ Ǣsop'), 'aero-aesop');
   assert.equal(idFromName('Þóra Guðmundsdóttir'), 'thora-gudmundsdottir');
 });
 
